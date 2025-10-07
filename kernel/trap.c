@@ -84,7 +84,7 @@ usertrap(void)
   // give up the CPU if this is a timer interrupt.
   if(which_dev == 2){
     struct proc *p2 = myproc();
-    if(p2) p2->cputime++;   // count one tick of CPU time
+    if (p2 && p2->state == RUNNING) p2->cputime++;   // count one tick of CPU time
     yield();
 }
 
@@ -173,6 +173,10 @@ clockintr()
     ticks++;
     wakeup(&ticks);
     release(&tickslock);
+  }
+  struct proc *p = myproc();
+  if (p && p->state == RUNNING) {
+    p->cputime++;
   }
 
   // ask for the next timer interrupt. this also clears

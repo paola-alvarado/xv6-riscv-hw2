@@ -24,6 +24,9 @@ int getpid(void);
 char* sys_sbrk(int,int);
 int pause(int);
 int uptime(void);
+struct rusage;                         // forward decl
+int wait2(int *status, struct rusage *ru);
+int sleep(int);
 
 // ulib.c
 int stat(const char*, struct stat*);

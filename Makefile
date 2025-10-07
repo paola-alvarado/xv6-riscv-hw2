@@ -142,8 +142,11 @@ UPROGS=\
 	$U/_logstress\
 	$U/_forphan\
 	$U/_dorphan\
+	$U/_w2test\
+	$U/_sleep\
 
 UPROGS += $U/_time1
+UPROGS += $U/_time
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

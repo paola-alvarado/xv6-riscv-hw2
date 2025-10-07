@@ -37,6 +37,38 @@ sys_wait(void)
 }
 
 uint64
+sys_wait2(void)
+{
+  uint64 u_status;
+  uint64 u_ru;
+  argaddr(0, &u_status);
+  argaddr(1, &u_ru);
+  return wait2(u_status, u_ru);
+}
+
+uint64
+sys_sleep(void)
+{
+  int n;
+  uint start;
+
+  argint(0, &n);
+  acquire(&tickslock);
+  start = ticks;
+
+  while (ticks - start < n) {
+    if (killed(myproc())) {
+      release(&tickslock);
+      return -1;
+    }
+    sleep(&ticks, &tickslock);
+  }
+
+  release(&tickslock);
+  return 0;
+}
+
+uint64
 sys_sbrk(void)
 {
   uint64 addr;

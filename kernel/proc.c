@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "pstat.h"
 
 struct cpu cpus[NCPU];
 
@@ -413,6 +414,63 @@ kwait(uint64 addr)
     
     // Wait for a child to exit.
     sleep(p, &wait_lock);  //DOC: wait-sleep
+  }
+}
+
+int
+wait2(uint64 u_status, uint64 u_ru)
+{
+  struct proc *p = myproc();
+  struct proc *pp;
+  int havekids, pid;
+
+  acquire(&wait_lock);
+
+  for (;;) {
+    havekids = 0;
+    for (pp = proc; pp < &proc[NPROC]; pp++) {
+      if (pp->parent == p) {
+        acquire(&pp->lock);
+        havekids = 1;
+
+        if (pp->state == ZOMBIE) {
+          pid = pp->pid;
+
+          if (u_status != 0) {
+            if (copyout(p->pagetable, u_status, (char *)&pp->xstate, sizeof(pp->xstate)) < 0) {
+              release(&pp->lock);
+              release(&wait_lock);
+              return -1;
+            }
+          }
+
+          struct rusage ru;
+          ru.cputime = pp->cputime;
+
+          if (u_ru != 0) {
+            if (copyout(p->pagetable, u_ru, (char *)&ru, sizeof(ru)) < 0) {
+              release(&pp->lock);
+              release(&wait_lock);
+              return -1;
+            }
+          }
+
+          freeproc(pp);
+          release(&pp->lock);
+          release(&wait_lock);
+          return pid;
+        }
+
+        release(&pp->lock);
+      }
+    }
+
+    if (!havekids || killed(p)) {
+      release(&wait_lock);
+      return -1;
+    }
+
+    sleep(p, &wait_lock);
   }
 }
 
